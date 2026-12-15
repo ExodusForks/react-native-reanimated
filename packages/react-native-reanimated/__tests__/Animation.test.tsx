@@ -3,7 +3,13 @@ import { View, Button } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { renderHook } from '@testing-library/react-hooks';
 import type { SharedValue } from '../src';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from '../src';
+import Animated, {
+  cancelAnimation,
+  makeMutable,
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from '../src';
 import { getAnimatedStyle } from '../src/jestUtils';
 
 interface Props {
@@ -58,6 +64,51 @@ describe('Tests of animations', () => {
   afterEach(() => {
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
+  });
+
+  test('cancelAnimation preserves a write queued before cancellation', () => {
+    // Native JS reads see the last UI value until queued writes run.
+    const ui = makeMutable(5);
+    const pending: Array<() => void> = [];
+    const js: SharedValue<number> = {
+      get: () => ui.get(),
+      set: (value) => ui.set(value),
+      addListener: ui.addListener,
+      removeListener: ui.removeListener,
+      get value() {
+        return ui.value;
+      },
+      set value(next: number) {
+        pending.push(() => {
+          ui.value = next;
+        });
+      },
+      modify(modifier, forceUpdate) {
+        pending.push(() => ui.modify(modifier, forceUpdate));
+      },
+    };
+
+    js.value = 11;
+    cancelAnimation(js);
+    pending.forEach((run) => run());
+    expect(ui.value).toBe(11);
+  });
+
+  test('cancelAnimation stops at the current position without notifying listeners again', () => {
+    const progress = makeMutable(0);
+    progress.value = withTiming(100, { duration: 500 });
+    jest.advanceTimersByTime(250);
+    const position = progress.value;
+    expect(position).toBeGreaterThan(0);
+    expect(position).toBeLessThan(100);
+
+    const listener = jest.fn();
+    progress.addListener(1, listener);
+    cancelAnimation(progress);
+    jest.advanceTimersByTime(500);
+
+    expect(progress.value).toBe(position);
+    expect(listener).not.toHaveBeenCalled();
   });
 
   test('withTiming animation', () => {

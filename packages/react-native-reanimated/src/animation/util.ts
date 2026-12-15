@@ -534,7 +534,8 @@ export function defineAnimation<
 }
 
 /**
- * Lets you cancel a running animation paired to a shared value.
+ * Cancels a running animation at its current position. On native, calls from
+ * the JS thread run asynchronously on the UI thread.
  *
  * @param sharedValue - The shared value of a running animation that you want to
  *   cancel.
@@ -542,6 +543,7 @@ export function defineAnimation<
  */
 export function cancelAnimation<T>(sharedValue: SharedValue<T>): void {
   'worklet';
-  // setting the current value cancels the animation if one is currently running
-  sharedValue.value = sharedValue.value; // eslint-disable-line no-self-assign
+  // With no modifier, valueSetter cancels at the current UI value. Passing
+  // false skips notifying listeners when that value hasn't changed.
+  sharedValue.modify(undefined, false);
 }
