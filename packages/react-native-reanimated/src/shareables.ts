@@ -111,6 +111,8 @@ const DETECT_CYCLIC_OBJECT_DEPTH_THRESHOLD = 30;
 // We use it to check if later on the function reenters with the same object
 let processedObjectAtThresholdDepth: unknown;
 
+const capturesCallback = new WeakSet<ShareableRef>();
+
 export function makeShareableCloneRecursive<T>(
   value: any,
   shouldPersistRemote = false,
@@ -147,13 +149,20 @@ export function makeShareableCloneRecursive<T>(
       return cached as ShareableRef<T>;
     } else {
       let toAdapt: any;
+      let ownsCallback = false;
       if (Array.isArray(value)) {
-        toAdapt = value.map((element) =>
-          makeShareableCloneRecursive(element, shouldPersistRemote, depth + 1)
-        );
+        toAdapt = value.map((element) => {
+          const ref = makeShareableCloneRecursive(
+            element,
+            shouldPersistRemote,
+            depth + 1
+          );
+          ownsCallback = ownsCallback || capturesCallback.has(ref);
+          return ref;
+        });
         freezeObjectIfDev(value);
       } else if (isTypeFunction && !isWorkletFunction(value)) {
-        // this is a remote function
+        ownsCallback = true;
         toAdapt = value;
         freezeObjectIfDev(value);
       } else if (isHostObject(value)) {
@@ -218,11 +227,13 @@ export function makeShareableCloneRecursive<T>(
             );
             continue;
           }
-          assignReadOnly(
-            toAdapt,
-            key,
-            makeShareableCloneRecursive(element, shouldPersistRemote, depth + 1)
+          const ref = makeShareableCloneRecursive(
+            element,
+            shouldPersistRemote,
+            depth + 1
           );
+          ownsCallback = ownsCallback || capturesCallback.has(ref);
+          assignReadOnly(toAdapt, key, ref);
         }
         freezeObjectIfDev(value);
       } else if (value instanceof RegExp) {
@@ -300,7 +311,12 @@ export function makeShareableCloneRecursive<T>(
         shouldPersistRemote,
         value
       );
-      shareableMappingCache.set(value, adapted);
+      // A native remote function can keep its JS callback and the cache key alive.
+      if (ownsCallback) {
+        capturesCallback.add(adapted);
+      } else {
+        shareableMappingCache.set(value, adapted);
+      }
       shareableMappingCache.set(adapted);
       return adapted;
     }
