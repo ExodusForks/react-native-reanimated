@@ -139,6 +139,11 @@ export function makeMutableUI<Value>(initial: Value): Mutable<Value> {
   return mutable as Mutable<Value>;
 }
 
+function setValueOnUI<Value>(mutable: PartialMutable<Value>, value: Value) {
+  'worklet';
+  mutable.value = value;
+}
+
 function makeMutableNative<Value>(initial: Value): Mutable<Value> {
   const handle = makeShareableCloneRecursive({
     __init: () => {
@@ -157,9 +162,7 @@ function makeMutableNative<Value>(initial: Value): Mutable<Value> {
     },
     set value(newValue) {
       checkInvalidWriteDuringRender();
-      runOnUI(() => {
-        mutable.value = newValue;
-      })();
+      runOnUI(setValueOnUI)(mutable, newValue);
     },
 
     get _value(): Value {
