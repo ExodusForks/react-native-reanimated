@@ -1,3 +1,5 @@
+import { withSpring } from '../src';
+import type { AnimationObject } from '../src';
 import type { SpringAnimation } from '../src/animation/springUtils';
 import {
   bisectRoot,
@@ -43,4 +45,20 @@ describe('Spring utils', () => {
     expect(extremum2).toBeLessThan(clamp.max);
     expect(extremum2).toBeGreaterThan(clamp.min);
   });
+});
+
+test('a damped color spring reaches its target at 120 Hz', () => {
+  const spring = withSpring('#00FF00FF', {
+    damping: 30,
+    stiffness: 240,
+  }) as unknown as AnimationObject;
+  spring.onStart(spring, '#FF0000FF', 1000, null);
+
+  let finished = false;
+  for (let frame = 0; frame <= 1200 && !finished; frame++) {
+    finished = spring.onFrame(spring, 1000 + (frame * 1000) / 120);
+  }
+
+  expect(finished).toBe(true);
+  expect(spring.current).toBe('rgba(0, 255, 0, 1)');
 });
