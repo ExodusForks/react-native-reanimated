@@ -102,7 +102,7 @@ template <typename BaseClass>
 class RetainingShareable : virtual public BaseClass {
  private:
   jsi::Runtime *primaryRuntime_;
-  jsi::Runtime *secondaryRuntime_;
+  jsi::Runtime *secondaryRuntime_ = nullptr;
   std::unique_ptr<jsi::Value> secondaryValue_;
 
  public:

@@ -297,7 +297,7 @@ export function makeShareableCloneRecursive<T>(
       }
       const adapted = NativeReanimatedModule.makeShareableClone(
         toAdapt,
-        shouldPersistRemote,
+        shouldPersistRemote || isWorkletFunction(value),
         value
       );
       shareableMappingCache.set(value, adapted);
