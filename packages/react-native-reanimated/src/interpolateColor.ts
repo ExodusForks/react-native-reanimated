@@ -236,6 +236,20 @@ export function interpolateColor(
       options
     );
   } else if (colorSpace === 'RGB') {
+    const count = inputRange.length;
+    if (count > 2 && count === outputRange.length) {
+      let right = 1;
+      while (right < count - 1 && value > inputRange[right]) {
+        right++;
+      }
+      const left = right - 1;
+      return interpolateColorsRGB(
+        value,
+        [inputRange[left], inputRange[right]],
+        getInterpolateRGB([outputRange[left], outputRange[right]]),
+        options
+      );
+    }
     return interpolateColorsRGB(
       value,
       inputRange,

@@ -9,6 +9,19 @@ import Animated, {
 } from '../src';
 
 describe('colors interpolation', () => {
+  it('clamps and interpolates across uneven RGB stops with alpha', () => {
+    const range = [0, 1, 3, 4];
+    const colors = ['#000000', '#ff000000', '#0000ff', '#ffffff'];
+    const sample = (value: number) =>
+      interpolateColor(value, range, colors, 'RGB', { gamma: 1 });
+
+    expect(sample(-1)).toBe('rgba(0, 0, 0, 1)');
+    expect(sample(1)).toBe('rgba(255, 0, 0, 0)');
+    expect(sample(2)).toBe('rgba(127.5, 0, 127.5, 0.5)');
+    expect(sample(3)).toBe('rgba(0, 0, 255, 1)');
+    expect(sample(5)).toBe('rgba(255, 255, 255, 1)');
+  });
+
   it('interpolates rgb without gamma correction', () => {
     const colors = ['#105060', '#609020'];
     let interpolatedColor = interpolateColor(0.5, [0, 1], colors, 'RGB', {
