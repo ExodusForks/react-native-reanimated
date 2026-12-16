@@ -313,10 +313,12 @@ void NativeProxy::updateProps(jsi::Runtime &rt, const jsi::Value &operations) {
           "updateProps");
   auto array = operations.asObject(rt).asArray(rt);
   size_t length = array.size(rt);
+  const auto tagProp = jsi::PropNameID::forAscii(rt, "tag");
+  const auto updatesProp = jsi::PropNameID::forAscii(rt, "updates");
   for (size_t i = 0; i < length; ++i) {
     auto item = array.getValueAtIndex(rt, i).asObject(rt);
-    int viewTag = item.getProperty(rt, "tag").asNumber();
-    const jsi::Object &props = item.getProperty(rt, "updates").asObject(rt);
+    int viewTag = item.getProperty(rt, tagProp).asNumber();
+    const jsi::Object &props = item.getProperty(rt, updatesProp).asObject(rt);
     method(
         javaPart_.get(),
         viewTag,

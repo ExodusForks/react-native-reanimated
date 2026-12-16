@@ -124,11 +124,14 @@ UpdatePropsFunction makeUpdatePropsFunction(REAModule *reaModule)
   auto updatePropsFunction = [reaModule](jsi::Runtime &rt, const jsi::Value &operations) -> void {
     auto array = operations.asObject(rt).asArray(rt);
     size_t length = array.size(rt);
+    const auto tagProp = jsi::PropNameID::forAscii(rt, "tag");
+    const auto updatesProp = jsi::PropNameID::forAscii(rt, "updates");
+    const auto nameProp = jsi::PropNameID::forAscii(rt, "name");
     for (size_t i = 0; i < length; ++i) {
       auto item = array.getValueAtIndex(rt, i).asObject(rt);
-      int viewTag = item.getProperty(rt, "tag").asNumber();
-      const jsi::Value &viewName = item.getProperty(rt, "name");
-      const jsi::Object &props = item.getProperty(rt, "updates").asObject(rt);
+      int viewTag = item.getProperty(rt, tagProp).asNumber();
+      const jsi::Value &viewName = item.getProperty(rt, nameProp);
+      const jsi::Object &props = item.getProperty(rt, updatesProp).asObject(rt);
 
       NSString *nsViewName = [NSString stringWithCString:viewName.asString(rt).utf8(rt).c_str()
                                                 encoding:[NSString defaultCStringEncoding]];
