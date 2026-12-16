@@ -78,6 +78,7 @@ See \`https://docs.swmansion.com/react-native-reanimated/docs/guides/troubleshoo
 
 export class NativeReanimated {
   private InnerNativeModule: NativeReanimatedModule;
+  private readonly cloneShareable: NativeReanimatedModule['makeShareableClone'];
 
   constructor() {
     // These checks have to split since version checking depend on the execution order
@@ -96,6 +97,9 @@ See https://docs.swmansion.com/react-native-reanimated/docs/guides/troubleshooti
       );
     }
     this.InnerNativeModule = global.__reanimatedModuleProxy;
+    this.cloneShareable = this.InnerNativeModule.makeShareableClone.bind(
+      this.InnerNativeModule
+    );
   }
 
   makeShareableClone<T>(
@@ -103,11 +107,7 @@ See https://docs.swmansion.com/react-native-reanimated/docs/guides/troubleshooti
     shouldPersistRemote: boolean,
     nativeStateSource?: object
   ) {
-    return this.InnerNativeModule.makeShareableClone(
-      value,
-      shouldPersistRemote,
-      nativeStateSource
-    );
+    return this.cloneShareable(value, shouldPersistRemote, nativeStateSource);
   }
 
   scheduleOnUI<T>(shareable: ShareableRef<T>) {
