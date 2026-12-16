@@ -86,6 +86,10 @@ bool EventHandlerRegistry::isAnyHandlerWaitingForEvent(
     const std::string &eventName,
     const int emitterReactTag) {
   const std::lock_guard<std::mutex> lock(instanceMutex);
+  const auto global = eventMappingsWithoutTag.find(eventName);
+  if (global != eventMappingsWithoutTag.end() && !global->second.empty()) {
+    return true;
+  }
   const auto eventHash = std::make_pair(emitterReactTag, eventName);
   auto it = eventMappingsWithTag.find(eventHash);
   return it != eventMappingsWithTag.end() && !it->second.empty();

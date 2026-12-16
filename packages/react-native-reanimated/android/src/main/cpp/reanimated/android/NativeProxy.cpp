@@ -448,6 +448,10 @@ void NativeProxy::handleEvent(
     // Ignore events with null payload.
     return;
   }
+  const auto name = eventName->toString();
+  if (!isAnyHandlerWaitingForEvent(name, emitterReactTag)) {
+    return;
+  }
   // TODO: convert event directly to jsi::Value without JSON serialization
   std::string eventAsString;
   try {
@@ -480,7 +484,7 @@ void NativeProxy::handleEvent(
   }
 
   nativeReanimatedModule_->handleEvent(
-      eventName->toString(), emitterReactTag, payload, getAnimationTimestamp());
+      name, emitterReactTag, payload, getAnimationTimestamp());
 }
 
 void NativeProxy::progressLayoutAnimation(
